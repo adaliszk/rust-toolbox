@@ -47,6 +47,9 @@ pub fn event(attr: TokenStream, item: TokenStream) -> TokenStream
 /// reaches the listener. An optional `tag = "..."` makes the listener opt-in: it subscribes
 /// only when the application enables the tag, e.g. with `resolve_events_with_tags`.
 ///
+/// A listener returns the plain `EventResult`, or `EventResult<Vec<Reply>>` with any `Send`
+/// reply type it declares; `EventDispatcher::gather` collects those replies for the emitter.
+///
 /// ```rust
 /// use adaliszk_events::{event, listen, EventResult};
 ///

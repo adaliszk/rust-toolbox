@@ -1,9 +1,13 @@
 // SPDX-FileCopyrightText: 2026, Ádám Liszkai and Contributors
 // SPDX-License-Identifier: MPL-2.0
 
-use crate::{Container, Dispatchable, EventRegistration};
+use crate::{Container, Dispatchable, EventRegistration, EventResult};
+use std::any::{Any, TypeId};
+use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::broadcast;
+
+type Listeners = HashMap<TypeId, Vec<&'static dyn EventRegistration>>;
 
 /// The broadcast bus connecting emitted events to their listeners; built by
 /// [`resolve_events`].
@@ -20,6 +24,7 @@ use tokio::sync::broadcast;
 pub struct EventDispatcher
 {
     channels: Arc<Container>,
+    listeners: Arc<Listeners>,
     capacity: usize,
 }
 
@@ -113,7 +118,11 @@ const DEFAULT_CAPACITY: usize = 512;
 
 fn subscribe_listeners(capacity: usize, tags: &[&str]) -> EventDispatcher
 {
-    let mut dispatcher = EventDispatcher { channels: Arc::new(Container::default()), capacity };
+    let mut dispatcher = EventDispatcher {
+        channels: Arc::new(Container::default()),
+        listeners: Arc::new(Listeners::default()),
+        capacity,
+    };
     for listener in inventory::iter::<&'static dyn EventRegistration> {
         if listener.tag().is_none_or(|tag| tags.contains(&tag)) {
             listener.subscribe(&mut dispatcher);
@@ -136,6 +145,69 @@ impl EventDispatcher
             .unwrap_or(0)
     }
 
+    /// Dispatch an event directly to its listeners and await their replies.
+    ///
+    /// The listeners run one after another in subscription order, outside the broadcast
+    /// channels. Every reply of type `REPLY` is collected (a listener may return several,
+    /// or none when it returns the plain `EventResult`); replies of any other type are
+    /// dropped silently, so the caller names the type it expects.
+    ///
+    /// # Usage
+    ///
+    /// ```rust
+    /// use adaliszk_events::{event, listen, resolve_events, EventResult};
+    ///
+    /// #[event]
+    /// struct Ping
+    /// {
+    ///     payload: u64,
+    /// }
+    ///
+    /// enum Reply // <- declared by the application, any Send type works
+    /// {
+    ///     Pong(u64),
+    /// }
+    ///
+    /// /// Answers every ping with its payload
+    /// #[listen(event = Ping)]
+    /// async fn on_ping(event: &Ping) -> EventResult<Vec<Reply>>
+    /// {
+    ///     Ok(vec![Reply::Pong(event.payload)])
+    /// }
+    ///
+    /// #[tokio::main]
+    /// async fn main() -> EventResult
+    /// {
+    ///     let events = resolve_events();
+    ///
+    ///     let replies: Vec<Reply> = events.gather(Ping { payload: 7 }).await?;
+    ///     assert!(matches!(replies[..], [Reply::Pong(7)]));
+    ///     Ok(())
+    /// }
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// Returns the first listener error, dropping the replies gathered so far.
+    pub async fn gather<REPLY, EVENT>(&self, event: EVENT) -> EventResult<Vec<REPLY>>
+    where
+        REPLY: Any + Send,
+        EVENT: Dispatchable,
+    {
+        let mut container = Container::default();
+        container.bind(event);
+
+        let mut replies = Vec::new();
+        for listener in self.listeners.get(&TypeId::of::<EVENT>()).into_iter().flatten() {
+            for outcome in listener.resolve(&container).await? {
+                if let Ok(reply) = outcome.downcast::<REPLY>() {
+                    replies.push(*reply);
+                }
+            }
+        }
+        Ok(replies)
+    }
+
     #[doc(hidden)] // Called by the macro-generated `EventRegistration::subscribe` only
     pub fn attach<EVENT: Dispatchable>(&mut self, listener: &'static dyn EventRegistration)
     {
@@ -143,6 +215,11 @@ impl EventDispatcher
         // shared container is still uniquely owned and stays mutable here:
         let channels = Arc::get_mut(&mut self.channels)
             .expect("attach must run during resolve_events, before the dispatcher is cloned");
+        Arc::get_mut(&mut self.listeners)
+            .expect("attach must run during resolve_events, before the dispatcher is cloned")
+            .entry(TypeId::of::<EVENT>())
+            .or_default()
+            .push(listener);
 
         let sender = match channels.borrow::<broadcast::Sender<EVENT>>() {
             Some(sender) => sender.clone(),

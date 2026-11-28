@@ -239,6 +239,82 @@ async fn on_shared_by_clones(_event: &SharedByClones) -> EventResult
     Ok(())
 }
 
+#[event]
+struct Pinged
+{
+    value: u32,
+}
+
+enum PingReply
+{
+    Doubled(u32),
+    Noted(String),
+}
+
+/// Replies with payloads for gathering
+#[listen(event = Pinged)]
+async fn on_pinged_replier(event: &Pinged) -> EventResult<Vec<PingReply>>
+{
+    Ok(vec![
+        PingReply::Doubled(event.value * 2),
+        PingReply::Noted("seen".to_owned()),
+    ])
+}
+
+/// A plain listener on the same event contributes no replies
+#[listen(event = Pinged)]
+async fn on_pinged_plain(_event: &Pinged) -> EventResult
+{
+    Ok(())
+}
+
+#[tokio::test]
+async fn gather_collects_the_typed_replies_of_every_listener()
+{
+    let events = resolve_events();
+
+    let replies: Vec<PingReply> =
+        events.gather(Pinged { value: 21 }).await.expect("gather succeeds");
+
+    assert_eq!(replies.len(), 2, "only the replying listener contributes");
+    assert!(replies.iter().any(|reply| matches!(reply, PingReply::Doubled(42))));
+    assert!(replies.iter().any(|reply| matches!(reply, PingReply::Noted(note) if note == "seen")));
+}
+
+#[tokio::test]
+async fn gather_drops_replies_of_a_foreign_type()
+{
+    let events = resolve_events();
+
+    let replies: Vec<String> =
+        events.gather(Pinged { value: 1 }).await.expect("gather succeeds");
+
+    assert!(replies.is_empty(), "PingReply does not downcast to String");
+}
+
+#[event]
+struct FailingGather
+{
+    _marker: u8,
+}
+
+/// Fails to exercise gather's error path
+#[listen(event = FailingGather)]
+async fn on_failing_gather(_event: &FailingGather) -> EventResult
+{
+    Err("deliberate failure".into())
+}
+
+#[tokio::test]
+async fn gather_returns_the_first_listener_error()
+{
+    let events = resolve_events();
+
+    let result: EventResult<Vec<u8>> = events.gather(FailingGather { _marker: 0 }).await;
+
+    assert!(result.unwrap_err().to_string().contains("deliberate failure"));
+}
+
 #[tokio::test]
 async fn a_cloned_dispatcher_shares_the_channels()
 {

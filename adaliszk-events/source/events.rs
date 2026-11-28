@@ -3,14 +3,45 @@
 
 use crate::Container;
 use async_trait::async_trait;
-use std::any::TypeId;
+use std::any::{Any, TypeId};
 
 /// Re-export of [`adaliszk-prelude`](https://crates.io/crates/adaliszk-prelude)'s boxed,
 /// thread-safe error, returned by event listeners.
 pub use adaliszk_prelude::AsyncError;
 
-/// The result an event listener returns: `Ok(())` on success, or any [`AsyncError`].
-pub type EventResult = Result<(), AsyncError>;
+/// The result an event listener returns: `Ok` on success, or any [`AsyncError`].
+///
+/// A plain listener returns `EventResult` (the `()` default). A listener answering
+/// [`gather`](crate::EventDispatcher::gather) returns `EventResult<Vec<Reply>>` with a
+/// user-declared reply type, usually an enum carrying payload.
+pub type EventResult<REPLY = ()> = Result<REPLY, AsyncError>;
+
+#[doc(hidden)] // Type-erased listener replies, carried between the macro and `gather`
+pub type Outcomes = Vec<Box<dyn Any + Send>>;
+
+#[doc(hidden)] // Lifts a listener's return value into the erased reply list
+pub trait IntoOutcomes
+{
+    fn into_outcomes(self) -> Outcomes;
+}
+
+impl IntoOutcomes for ()
+{
+    fn into_outcomes(self) -> Outcomes
+    {
+        Vec::new()
+    }
+}
+
+impl<REPLY: Any + Send> IntoOutcomes for Vec<REPLY>
+{
+    fn into_outcomes(self) -> Outcomes
+    {
+        self.into_iter()
+            .map(|reply| Box::new(reply) as Box<dyn Any + Send>)
+            .collect()
+    }
+}
 
 /// A type that can be dispatched to its listeners.
 ///
@@ -27,7 +58,7 @@ pub trait EventRegistration: Send + Sync
         None
     }
     fn subscribe(&'static self, bus: &mut crate::EventDispatcher);
-    async fn resolve(&self, container: &Container) -> EventResult;
+    async fn resolve(&self, container: &Container) -> EventResult<Outcomes>;
 }
 
 inventory::collect!(&'static dyn EventRegistration);

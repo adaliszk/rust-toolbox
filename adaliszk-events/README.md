@@ -47,6 +47,11 @@ received it, and the listeners process it on the tokio runtime while the caller 
 listener may take further parameters (services, config); they resolve from the container the
 same way.
 
+When the emitter needs answers, `gather` dispatches directly and awaits the listeners: a
+listener may return `EventResult<Vec<Reply>>` with any reply type the application declares
+(usually an enum with payload), and `events.gather::<Reply, _>(event).await` collects every
+reply, or returns the first listener error.
+
 [`tokio::sync::broadcast`]: https://docs.rs/tokio/latest/tokio/sync/broadcast/index.html
 
 ## Why do this?

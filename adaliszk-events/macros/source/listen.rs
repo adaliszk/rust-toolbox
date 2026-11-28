@@ -80,9 +80,10 @@ pub fn parse(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream>
 
             async fn resolve(
                 &self, container: &adaliszk_events::Container
-            ) -> adaliszk_events::EventResult {
+            ) -> adaliszk_events::EventResult<adaliszk_events::Outcomes> {
                 #(#bindings)*
-                #fn_ident(#(#call_args),*).await
+                let replies = #fn_ident(#(#call_args),*).await?;
+                Ok(adaliszk_events::IntoOutcomes::into_outcomes(replies))
             }
         }
 
@@ -150,6 +151,7 @@ mod tests
         assert!(generated.contains("require :: < MessageArrived >"));
         assert!(generated.contains("require :: < AppConfig >"));
         assert!(generated.contains("EventRegistration"));
+        assert!(generated.contains("IntoOutcomes"), "replies lift into the erased list");
     }
 
     #[test]

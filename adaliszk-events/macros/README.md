@@ -18,7 +18,7 @@ the application enables the tag.
 
 ## License & Disclosure
 
-Licensed under the Mozilla Public License 2.0 (MPL-2.0).
+Licensed under the MIT License.
 
 The initial version was LLM generated, but iterations and refinements from there only involved
 LLM as a search engine and debugger (meaning it is for learning only).

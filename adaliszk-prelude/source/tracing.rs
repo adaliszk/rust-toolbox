@@ -1,5 +1,5 @@
-// SPDX-FileCopyrightText: 2026, Ádám Liszkai and Contributors
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-FileCopyrightText: 2026, Ádám "AdaLiszk" Liszkai
+// SPDX-License-Identifier: MIT
 
 use tracing_appender::non_blocking::WorkerGuard;
 use tracing_subscriber::{EnvFilter, fmt, prelude::*};

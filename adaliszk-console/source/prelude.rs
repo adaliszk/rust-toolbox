@@ -1,5 +1,5 @@
-// SPDX-FileCopyrightText: 2026, Ádám Liszkai and Contributors
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-FileCopyrightText: 2026, Ádám "AdaLiszk" Liszkai
+// SPDX-License-Identifier: MIT
 
 use crate::{ConsoleOptions, ConsoleRegistration};
 use adaliszk_commands::{tag_enabled, AsyncError, CommandRegistration, CommandResult, Container};

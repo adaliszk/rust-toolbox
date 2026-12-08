@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026, Ádám Liszkai "Kicsivazz" and Contributors
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: MIT
 
 use cargo_metadata::MetadataCommand;
 use std::env;

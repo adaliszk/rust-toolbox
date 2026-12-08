@@ -24,7 +24,6 @@ Restricted but not limited to:
 - Producing code blocks intended to be copy-pasted as-is.
 - Analyzing dependencies, issues, or datasets to drive automated changes.
 - Any logic change to source without a direct human decision and human work.
-- Copy and drop MPL-2.0 licensed files for close-source reuse.
 
 If asked to do any of the above or similar in nature:
 

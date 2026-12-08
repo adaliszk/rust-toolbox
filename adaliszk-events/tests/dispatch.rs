@@ -1,5 +1,5 @@
-// SPDX-FileCopyrightText: 2026, Ádám Liszkai and Contributors
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-FileCopyrightText: 2026, Ádám "AdaLiszk" Liszkai
+// SPDX-License-Identifier: MIT
 
 use adaliszk_events::{event, listen, resolve_events, Container, EventRegistration, EventResult};
 use std::sync::atomic::{AtomicU32, Ordering};

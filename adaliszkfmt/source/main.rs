@@ -1,5 +1,5 @@
-// SPDX-FileCopyrightText: 2026, Ádám Liszkai and Contributors
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-FileCopyrightText: 2026, Ádám "AdaLiszk" Liszkai
+// SPDX-License-Identifier: MIT
 //!
 //! `adaliszkfmt` is a drop-in `rustfmt` and `rustup` shim with a custom configuration.
 //!

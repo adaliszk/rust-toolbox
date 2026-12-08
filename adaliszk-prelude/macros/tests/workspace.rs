@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026, Ádám Liszkai "Kicsivazz" and Contributors
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: MIT
 
 use adaliszk_prelude_macros::workspace_crates;
 use googletest::prelude::*;

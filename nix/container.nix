@@ -1,5 +1,5 @@
-# SPDX-FileCopyrightText: 2026, Ádám Liszkai and Contributors
-# SPDX-License-Identifier: MPL-2.0
+# SPDX-FileCopyrightText: 2026, Ádám "AdaLiszk" Liszkai
+# SPDX-License-Identifier: MIT
 #
 # Compile a Rust crate and ship it as a multi-arch OCI image. It builds one image
 # per target architecture (cross-compiled from the build host) and pushes them as

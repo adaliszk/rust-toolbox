@@ -1,5 +1,5 @@
-// SPDX-FileCopyrightText: 2026, Ádám Liszkai and Contributors
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-FileCopyrightText: 2026, Ádám "AdaLiszk" Liszkai
+// SPDX-License-Identifier: MIT
 //!
 //! Command registration wired through the [`adaliszk-anymap`](adaliszk_anymap)
 //! dependency-injection [`Container`]. A command is a free `async fn`; [`command`] registers it

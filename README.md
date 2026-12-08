@@ -77,7 +77,7 @@ This gives two things:
 
 ## License & Disclosure
 
-Licensed under the Mozilla Public License 2.0 (MPL-2.0). See [LICENSE](./LICENSE.md)
+Licensed under the MIT License. See [LICENSE](./LICENSE.md)
 
 Development was done with LLM as a search engine, debugger, refactoring tool (meaning it is for
 learning or handling boring things). In some cases, mainly macros, the initial version was

@@ -81,7 +81,7 @@ and dispatches to a handler. This crate formalizes that once, so a new command i
 
 ## License & Disclosure
 
-Licensed under the Mozilla Public License 2.0 (MPL-2.0).
+Licensed under the MIT License.
 
 Development was done with LLM as a search engine and debugger (meaning it is for learning only),
 NO SOURCE LINES where generated or changed without direct human decisions and work.

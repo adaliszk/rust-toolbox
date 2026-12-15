@@ -1,0 +1,21 @@
+[package]
+name = "adaliszk-qwik-runtime"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Vendors the Qwik JS runtime and assembles served modules: chunk naming, the vendored @qwik.dev/core download, and q-manifest.json."
+keywords = ["qwik", "runtime", "manifest", "ssr"]
+categories = ["wasm", "web-programming"]
+repository = "https://codeberg.org/adaliszk/rust-toolbox"
+readme = "README.md"
+
+[lib]
+path = "source/lib.rs"
+
+[dependencies]
+adaliszk-qwik-core = { version = "0.1.0", path = "../core" }
+adaliszk-qwik-optimizer = { version = "0.1.0", path = "../optimizer" }
+
+[package.metadata.release]
+shared-version = "qwik"

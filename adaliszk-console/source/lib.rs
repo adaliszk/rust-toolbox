@@ -10,8 +10,9 @@
 //! ## Flow
 //!
 //! 1. Declare commands with [`console_command`] (a drop-in for `adaliszk-commands`'
-//!    [`command`]): parameters resolved from the container by type, and `args = TheArgs`
-//!    links the command's flags.
+//!    [`command`]): parameters resolved from the container by type, `args = TheArgs`
+//!    links the command's flags, and `default = true` marks the command run when no
+//!    subcommand is given.
 //! 2. Declare each command's flags as a plain struct with [`console_args`]; the attribute
 //!    derives `clap::Args`, `Resolvable`, and `Clone`.
 //! 3. Call [`resolve_console`] in `main`, load the config (bound into the carried

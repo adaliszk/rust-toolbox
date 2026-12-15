@@ -71,6 +71,21 @@ the config type derives `Resolvable` and every command in the application shares
 type. Commands that need no CLI flags can use the clap-free `#[command]` from
 `adaliszk-commands` directly.
 
+`#[console_command(default = true)]` marks a command the fallback run when no subcommand is
+given, e.g. so `cli` on its own behaves like `cli status`:
+
+```rust
+use adaliszk_console::{console_command, CommandResult};
+use your_foundation::AppConfig;
+
+/// Shows the application's status
+#[console_command(default = true)]
+async fn status(config: &AppConfig) -> CommandResult
+{
+    todo!()
+}
+```
+
 ## Why do this?
 
 Short answer: purely a tool for my own projects.

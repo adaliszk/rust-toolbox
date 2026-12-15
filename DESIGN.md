@@ -104,7 +104,16 @@ arguments, and binds the config plus the parsed args into the container.
    ```
    A command without CLI flags can use the clap-free `#[command]` from `adaliszk-commands`
    directly; the config type derives `Resolvable` (and `Clone`) so it resolves from the
-   container.
+   container. `default = true` marks a command the fallback run when no subcommand is given,
+   its linked flags then read from the top level instead:
+   ```rust
+   /// Shows the application's status; runs when no subcommand is given
+   #[console_command(default = true)]
+   async fn status(config: &ApplicationConfig) -> CommandResult
+   {
+       Ok(())
+   }
+   ```
 
 2. Resolve the invoked command in `main`, read the config, then run it. The resolved command
    carries the container: `load_config` binds the config into it, services can be added via

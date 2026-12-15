@@ -30,6 +30,13 @@ pub trait CommandRegistration: Send + Sync
         None
     }
 
+    /// Whether `#[command(default = true)]` marked this the fallback command, run when no
+    /// other command name is given.
+    fn default(&self) -> bool
+    {
+        false
+    }
+
     /// Resolve the handler's parameters from `container` by type, then run it.
     ///
     /// Returns an error if a parameter's dependency is not bound in the container.

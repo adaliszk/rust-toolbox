@@ -4,7 +4,7 @@
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::parse::Parser;
-use syn::{ItemFn, LitStr, Path};
+use syn::{ItemFn, LitBool, LitStr, Path};
 
 #[doc(hidden)] // Internal use only
 pub fn expand(
@@ -23,18 +23,14 @@ pub fn parse(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream>
     let func: ItemFn = syn::parse2(item)?;
 
     let fn_ident = func.sig.ident.clone();
-
-    // Pass the name/about/tag options through to the clap-free `#[command]` registration:
-    let mut passthrough = Vec::new();
-    if let Some(name) = &options.name {
-        passthrough.push(quote! { name = #name });
-    }
-    if let Some(about) = &options.about {
-        passthrough.push(quote! { about = #about });
-    }
-    if let Some(tag) = &options.tag {
-        passthrough.push(quote! { tag = #tag });
-    }
+    let passthrough = [
+        options.name.as_ref().map(|value| quote! { name = #value }),
+        options.about.as_ref().map(|value| quote! { about = #value }),
+        options.tag.as_ref().map(|value| quote! { tag = #value }),
+        options.default.as_ref().map(|value| quote! { default = #value }),
+    ]
+    .into_iter()
+    .flatten();
 
     // Link the args struct, when given, as this command's console registration. The chained
     // `#[command]` names its instance `__{fn}_command`, so the link is a direct reference:
@@ -85,6 +81,7 @@ struct Options
     name: Option<LitStr>,
     about: Option<LitStr>,
     tag: Option<LitStr>,
+    default: Option<LitBool>,
     args: Option<Path>,
 }
 
@@ -93,19 +90,21 @@ fn parse_options(attr: TokenStream) -> syn::Result<Options>
     let mut name: Option<LitStr> = None;
     let mut about: Option<LitStr> = None;
     let mut tag: Option<LitStr> = None;
+    let mut default: Option<LitBool> = None;
     let mut args: Option<Path> = None;
     let parser = syn::meta::parser(|meta| {
         match meta.path.get_ident().map(ToString::to_string).as_deref() {
             Some("name") => name = Some(meta.value()?.parse()?),
             Some("about") => about = Some(meta.value()?.parse()?),
             Some("tag") => tag = Some(meta.value()?.parse()?),
+            Some("default") => default = Some(meta.value()?.parse()?),
             Some("args") => args = Some(meta.value()?.parse()?),
             _ => return Err(meta.error("unknown console_command option")),
         }
         Ok(())
     });
     parser.parse2(attr)?;
-    Ok(Options { name, about, tag, args })
+    Ok(Options { name, about, tag, default, args })
 }
 
 #[cfg(test)]
@@ -166,6 +165,19 @@ mod tests
         .to_string();
 
         assert!(generated.contains("tag = \"ops\""));
+    }
+
+    #[test]
+    fn parse_passes_the_default_flag_through()
+    {
+        let generated = parse(
+            quote!(default = true),
+            quote! { async fn example() -> CommandResult { Ok(()) } },
+        )
+        .unwrap()
+        .to_string();
+
+        assert!(generated.contains("default = true"));
     }
 
     #[test]

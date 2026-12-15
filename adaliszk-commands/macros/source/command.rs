@@ -4,7 +4,7 @@
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::parse::Parser;
-use syn::{Attribute, FnArg, Ident, ItemFn, LitStr, Type};
+use syn::{Attribute, FnArg, Ident, ItemFn, LitBool, LitStr, Type};
 
 #[doc(hidden)] // Internal use only
 pub fn expand(
@@ -19,7 +19,7 @@ pub fn expand(
 
 pub fn parse(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream>
 {
-    let (name_attr, about_attr, tag_attr) = parse_options(attr)?;
+    let (name_attr, about_attr, tag_attr, default_attr) = parse_options(attr)?;
     let func: ItemFn = syn::parse2(item)?;
 
     if func.sig.asyncness.is_none() {
@@ -44,6 +44,16 @@ pub fn parse(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream>
             }
         }
     });
+
+    let default = default_attr
+        .filter(|literal| literal.value)
+        .map(|_| {
+            quote! {
+                fn default(&self) -> bool {
+                    true
+                }
+            }
+        });
 
     let instance = format_ident!("__{}_command", fn_ident);
 
@@ -78,6 +88,8 @@ pub fn parse(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream>
 
             #tag
 
+            #default
+
             async fn resolve(
                 &self, container: &adaliszk_commands::Container
             ) -> adaliszk_commands::CommandResult {
@@ -92,22 +104,26 @@ pub fn parse(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream>
     })
 }
 
-fn parse_options(attr: TokenStream) -> syn::Result<(Option<LitStr>, Option<LitStr>, Option<LitStr>)>
+type ParsedOptions = (Option<LitStr>, Option<LitStr>, Option<LitStr>, Option<LitBool>);
+
+fn parse_options(attr: TokenStream) -> syn::Result<ParsedOptions>
 {
     let mut name: Option<LitStr> = None;
     let mut about: Option<LitStr> = None;
     let mut tag: Option<LitStr> = None;
+    let mut default: Option<LitBool> = None;
     let parser = syn::meta::parser(|meta| {
         match meta.path.get_ident().map(ToString::to_string).as_deref() {
             Some("name") => name = Some(meta.value()?.parse()?),
             Some("about") => about = Some(meta.value()?.parse()?),
             Some("tag") => tag = Some(meta.value()?.parse()?),
+            Some("default") => default = Some(meta.value()?.parse()?),
             _ => return Err(meta.error("unknown command option")),
         }
         Ok(())
     });
     parser.parse2(attr)?;
-    Ok((name, about, tag))
+    Ok((name, about, tag, default))
 }
 
 fn command_name(name_attr: Option<LitStr>, fn_ident: &Ident) -> String
@@ -242,10 +258,10 @@ mod tests
     #[test]
     fn parse_options_accepts_a_tag()
     {
-        let (_, _, tag) = parse_options(quote!(tag = "dev")).unwrap();
+        let (_, _, tag, _) = parse_options(quote!(tag = "dev")).unwrap();
         assert_eq!(tag.unwrap().value(), "dev");
 
-        let (_, _, tag) = parse_options(quote!(name = "x")).unwrap();
+        let (_, _, tag, _) = parse_options(quote!(name = "x")).unwrap();
         assert!(tag.is_none());
     }
 
@@ -265,6 +281,44 @@ mod tests
             .unwrap()
             .to_string();
         assert!(!untagged.contains("fn tag"), "the trait default stays in place");
+    }
+
+    #[test]
+    fn parse_options_accepts_a_default_flag()
+    {
+        let (_, _, _, default) = parse_options(quote!(default = true)).unwrap();
+        assert!(default.unwrap().value);
+
+        let (_, _, _, default) = parse_options(quote!(name = "x")).unwrap();
+        assert!(default.is_none());
+    }
+
+    #[test]
+    fn default_true_overrides_the_trait_default_only_when_given()
+    {
+        let defaulted = parse(
+            quote!(default = true),
+            quote! { async fn main_command() -> CommandResult { Ok(()) } },
+        )
+        .unwrap()
+        .to_string();
+        assert!(defaulted.contains("fn default"));
+
+        let explicit_false = parse(
+            quote!(default = false),
+            quote! { async fn other() -> CommandResult { Ok(()) } },
+        )
+        .unwrap()
+        .to_string();
+        assert!(
+            !explicit_false.contains("fn default"),
+            "the trait default (false) stays in place"
+        );
+
+        let unset = parse(quote!(), quote! { async fn noop() -> CommandResult { Ok(()) } })
+            .unwrap()
+            .to_string();
+        assert!(!unset.contains("fn default"), "the trait default stays in place");
     }
 
     #[test]

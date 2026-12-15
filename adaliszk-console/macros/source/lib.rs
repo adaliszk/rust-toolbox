@@ -10,9 +10,11 @@ mod command;
 /// # Register a console command, optionally linking its arguments
 ///
 /// A drop-in replacement for `#[command]` (which it applies under the hood, passing `name`,
-/// `about`, and `tag` through) that can also link the command's `args` struct; the console then
-/// contributes the struct's flags to the command's clap subcommand and binds the parsed value
-/// into the dependency-injection container:
+/// `about`, `tag`, and `default` through) that can also link the command's `args` struct; the
+/// console then contributes the struct's flags to the command's clap subcommand and binds the
+/// parsed value into the dependency-injection container. `#[console_command(default = true)]`
+/// marks the command as the fallback run when no subcommand is given; see
+/// [`resolve_console`](crate::resolve_console):
 ///
 /// ```rust
 /// use adaliszk_console::{console_args, console_command, CommandResult};

@@ -4,12 +4,13 @@
 
 ## What it provides
 
-`#[command(name = "...", about = "...", tag = "...")]`
+`#[command(name = "...", about = "...", tag = "...", default = true)]`
 
 The attribute registers a free `async fn` in `inventory` and
 generates a `CommandRegistration` that resolves each parameter from a `Container` by type. The
 optional `tag` makes the command opt-in: it resolves only when the application enables the tag.
-Use `adaliszk-commands` directly; this crate is re-exported from it.
+The optional `default = true` marks it the fallback command, run when no other command name is
+given. Use `adaliszk-commands` directly; this crate is re-exported from it.
 
 ## License & Disclosure
 

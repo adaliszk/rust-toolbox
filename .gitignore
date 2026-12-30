@@ -1,5 +1,6 @@
 # Systems and Editors
 .idea
+.direnv
 .vscode
 **/.DS_Store
 **/*.iml

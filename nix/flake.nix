@@ -48,11 +48,12 @@
                 "clippy"
               ];
             };
-        adaliszkfmt = pkgs.rustPlatform.buildRustPackage {
+        adaliszkfmt = (pkgs.makeRustPlatform { cargo = rustToolchain; rustc = rustToolchain; }).buildRustPackage {
           version = (builtins.fromTOML (builtins.readFile ../adaliszkfmt/Cargo.toml)).package.version;
           pname = "adaliszkfmt";
           cargoLock.lockFile = ../Cargo.lock;
           cargoBuildFlags = [ "-p" "adaliszkfmt" ];
+          cargoTestFlags = [ "-p" "adaliszkfmt" ];
           src = ../.;
         };
         fmtShim = pkgs.writeShellScriptBin "adaliszkfmt" ''
